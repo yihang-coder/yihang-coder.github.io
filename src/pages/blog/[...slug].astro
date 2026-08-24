@@ -1,0 +1,174 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('blog', ({ data }) => !data.draft))
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: { post, previous: posts[index + 1] ?? null, next: posts[index - 1] ?? null },
+  }));
+}
+
+const { post, previous, next } = Astro.props;
+const { Content, headings } = await render(post);
+const toc = headings.filter((heading) => heading.depth === 2);
+const formatDate = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+---
+
+<BaseLayout title={`${post.data.title}｜YiHang`} description={post.data.description} bodyClass="article-page">
+  <div class="reading-progress" data-reading-progress aria-hidden="true"></div>
+  <main class="article-main">
+    <div class="article-layout">
+      <article class="article-document">
+        <header class="article-header">
+          <div class="article-breadcrumb">
+            <a class="article-back" href="/blog/" data-smart-back>文档目录</a>
+            <span aria-hidden="true">/</span>
+            <span>{post.data.category}</span>
+          </div>
+          <h1 class="article-title">{post.data.title}</h1>
+          <p class="article-description">{post.data.description}</p>
+          <div class="article-meta">
+            <span>YiHang · {formatDate.format(post.data.pubDate)}</span>
+            <span>{post.data.readingMinutes} 分钟阅读</span>
+          </div>
+        </header>
+
+        <details class="mobile-toc">
+          <summary><span>本文目录</span><span>{toc.length} 节</span></summary>
+          <nav aria-label="文章目录">
+            {toc.map((heading) => <a href={`#${heading.slug}`} data-toc-link>{heading.text}</a>)}
+          </nav>
+        </details>
+
+        <div class="prose">
+          <Content />
+          <p class="article-thanks">感谢阅读。</p>
+          <nav class="article-pagination" aria-label="相邻文章">
+            {previous && (
+              <a class="previous" href={`/blog/${previous.id}/`}>
+                <span>← 上一篇</span>
+                <strong>{previous.data.title}</strong>
+              </a>
+            )}
+            {next && (
+              <a class="next" href={`/blog/${next.id}/`}>
+                <span>下一篇 →</span>
+                <strong>{next.data.title}</strong>
+              </a>
+            )}
+          </nav>
+        </div>
+      </article>
+
+      <aside class="toc" aria-label="文章目录">
+        <strong>本页内容</strong>
+        {toc.map((heading) => <a class="sweep-link" href={`#${heading.slug}`} data-toc-link>{heading.text}</a>)}
+      </aside>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  const smartBack = document.querySelector<HTMLAnchorElement>('[data-smart-back]');
+  smartBack?.addEventListener('click', (event) => {
+    if (!document.referrer) return;
+    const referrer = new URL(document.referrer);
+    if (referrer.origin === location.origin && referrer.pathname === '/') {
+      event.preventDefault();
+      history.back();
+    }
+  });
+
+  const progress = document.querySelector<HTMLElement>('[data-reading-progress]');
+  const sections = [...document.querySelectorAll<HTMLElement>('.prose h2[id]')];
+  const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')];
+  let queued = false;
+
+  const updateReadingState = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    progress?.style.setProperty('transform', `scaleX(${max > 0 ? scrollY / max : 0})`);
+
+    let active = sections[0]?.id;
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top <= innerHeight * 0.32) active = section.id;
+    }
+    tocLinks.forEach((link) => {
+      if (link.getAttribute('href') === `#${active}`) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+    queued = false;
+  };
+
+  addEventListener('scroll', () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(updateReadingState);
+  }, { passive: true });
+  updateReadingState();
+
+  document.querySelectorAll<HTMLAnchorElement>('.mobile-toc a').forEach((link) => {
+    link.addEventListener('click', () => link.closest('details')?.removeAttribute('open'));
+  });
+
+  const languageNames: Record<string, string> = {
+    bash: 'Shell',
+    css: 'CSS',
+    html: 'HTML',
+    javascript: 'JavaScript',
+    js: 'JavaScript',
+    json: 'JSON',
+    plaintext: 'Text',
+    shell: 'Shell',
+    text: 'Text',
+    ts: 'TypeScript',
+    typescript: 'TypeScript',
+  };
+
+  document.querySelectorAll<HTMLPreElement>('.prose pre').forEach((pre) => {
+    const code = pre.querySelector('code');
+    if (!code || pre.closest('.code-window')) return;
+
+    const language = pre.dataset.language ?? 'text';
+    const window = document.createElement('div');
+    const toolbar = document.createElement('div');
+    const controls = document.createElement('span');
+    const label = document.createElement('span');
+    const copyButton = document.createElement('button');
+
+    window.className = 'code-window';
+    toolbar.className = 'code-window-toolbar';
+    controls.className = 'code-window-controls';
+    controls.setAttribute('aria-hidden', 'true');
+    for (let index = 0; index < 3; index += 1) controls.append(document.createElement('i'));
+    label.className = 'code-window-language';
+    label.textContent = languageNames[language] ?? language.toUpperCase();
+    copyButton.className = 'code-copy';
+    copyButton.type = 'button';
+    copyButton.textContent = '复制';
+    copyButton.title = '复制代码';
+    copyButton.setAttribute('aria-label', '复制代码');
+
+    copyButton.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        copyButton.textContent = '已复制';
+        copyButton.setAttribute('aria-label', '代码已复制');
+      } catch {
+        copyButton.textContent = '失败';
+        copyButton.setAttribute('aria-label', '复制失败');
+      }
+
+      setTimeout(() => {
+        copyButton.textContent = '复制';
+        copyButton.setAttribute('aria-label', '复制代码');
+      }, 1600);
+    });
+
+    toolbar.append(controls, label, copyButton);
+    pre.before(window);
+    window.append(toolbar, pre);
+  });
+</script>

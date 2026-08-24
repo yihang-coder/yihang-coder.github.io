@@ -1,0 +1,103 @@
+---
+import { socialLinks } from '../config/site';
+---
+
+<div class="site-chrome" data-site-chrome>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="YiHang 首页">
+      <img src="/logo.svg" alt="" aria-hidden="true" />
+      <span>YiHang</span>
+    </a>
+    <nav class="nav" aria-label="主要导航">
+      <a class="sweep-link" href="/blog/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 7v14"></path>
+          <path d="M3 18a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2h5a3 3 0 0 1 3 3v15a3 3 0 0 0-3-3Z"></path>
+          <path d="M21 18a1 1 0 0 0 1-1V5a2 2 0 0 0-2-2h-5a3 3 0 0 0-3 3v15a3 3 0 0 1 3-3Z"></path>
+        </svg>
+        <span>博客目录</span>
+      </a>
+      <!-- <a class="sweep-link" href="/rss.xml" hidden>RSS</a> -->
+      <span class="social-links">
+        {socialLinks.map((link) => (
+          <a
+            class:list={['social-link', { 'is-disabled': !link.href, 'preserve-color': link.icon.preserveColor }]}
+            href={link.href || undefined}
+            target={link.external ? '_blank' : undefined}
+            rel={link.external ? 'noreferrer' : undefined}
+            aria-disabled={!link.href ? 'true' : undefined}
+            aria-label={Boolean(link.href) ? link.label : `${link.label}，即将上线`}
+            title={Boolean(link.href) ? link.label : `${link.label} · 即将上线`}
+          >
+            {link.icon.kind === 'image' ? (
+              <img src={link.icon.src} alt="" aria-hidden="true" />
+            ) : (
+              <svg
+                viewBox={link.icon.viewBox}
+                fill={link.icon.fill}
+                stroke={link.icon.stroke}
+                stroke-width={link.icon.strokeWidth}
+                stroke-linecap={link.icon.strokeLinecap}
+                stroke-linejoin={link.icon.strokeLinejoin}
+                aria-hidden="true"
+              >
+                {link.icon.paths.map((path) => <path d={path}></path>)}
+              </svg>
+            )}
+          </a>
+        ))}
+      </span>
+    </nav>
+    <svg class="nav-glass-defs" aria-hidden="true" focusable="false" width="0" height="0">
+      <defs>
+        <filter id="nav-liquid-glass" color-interpolation-filters="sRGB">
+          <feImage x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map" data-nav-glass-map></feImage>
+          <feDisplacementMap in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="B" scale="-50" result="dispRed"></feDisplacementMap>
+          <feColorMatrix in="dispRed" type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="red"></feColorMatrix>
+          <feDisplacementMap in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="B" scale="-47" result="dispGreen"></feDisplacementMap>
+          <feColorMatrix in="dispGreen" type="matrix" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="green"></feColorMatrix>
+          <feDisplacementMap in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="B" scale="-44" result="dispBlue"></feDisplacementMap>
+          <feColorMatrix in="dispBlue" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="blue"></feColorMatrix>
+          <feBlend in="red" in2="green" mode="screen" result="rg"></feBlend>
+          <feBlend in="rg" in2="blue" mode="screen" result="output"></feBlend>
+          <feGaussianBlur in="output" stdDeviation="0.7"></feGaussianBlur>
+        </filter>
+      </defs>
+    </svg>
+  </header>
+</div>
+
+<script>
+  const chrome = document.querySelector<HTMLElement>('[data-site-chrome]');
+  const glassMap = chrome?.querySelector<SVGElement>('[data-nav-glass-map]');
+  let queued = false;
+  let floating = false;
+
+  const syncGlassMap = () => {
+    if (!glassMap) return;
+    const width = Math.max(1, Math.min(1280, innerWidth - 32));
+    const height = 54;
+    const radius = 27;
+    const inset = 1.89;
+    const source = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="red" x1="100%" y1="0%" x2="0%" y2="0%"><stop offset="0%" stop-color="#000"/><stop offset="100%" stop-color="red"/></linearGradient><linearGradient id="blue" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#000"/><stop offset="100%" stop-color="blue"/></linearGradient></defs><rect width="${width}" height="${height}" fill="black"/><rect width="${width}" height="${height}" rx="${radius}" fill="url(#red)"/><rect width="${width}" height="${height}" rx="${radius}" fill="url(#blue)" style="mix-blend-mode:difference"/><rect x="${inset}" y="${inset}" width="${width - inset * 2}" height="${height - inset * 2}" rx="${radius}" fill="hsl(0 0% 50% / .93)" style="filter:blur(11px)"/></svg>`;
+    const uri = `data:image/svg+xml,${encodeURIComponent(source)}`;
+    glassMap.setAttribute('href', uri);
+    glassMap.setAttributeNS('http://www.w3.org/1999/xlink', 'href', uri);
+  };
+
+  if (document.body.classList.contains('home-page')) {
+    syncGlassMap();
+    addEventListener('resize', syncGlassMap, { passive: true });
+
+    addEventListener('scroll', () => {
+      if (!chrome || queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        if (!floating && scrollY > 64) floating = true;
+        if (floating && scrollY < 24) floating = false;
+        chrome.classList.toggle('is-condensed', floating);
+        queued = false;
+      });
+    }, { passive: true });
+  }
+</script>

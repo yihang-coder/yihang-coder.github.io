@@ -1,0 +1,141 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getPhotos } from '../config/photos';
+
+const photos = getPhotos();
+---
+
+<BaseLayout title="YiHang'Photos" description="YiHang 的照片页面。" bodyClass="photos-page">
+  <main class="photos-main">
+    <section class="shell photo-gallery" aria-label="照片集">
+      <h1 class="sr-only">Photos</h1>
+      {photos.length > 0 ? (
+        <>
+          <div class="photo-toolbar">
+            <button class="photo-view-toggle" type="button" data-photo-view-toggle aria-label="切换为完整显示" title="切换为完整显示">
+              <span data-photo-view-icon="contain" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="1"></rect>
+                  <path d="M12 3V21M3 11H12M12 14H21"></path>
+                </svg>
+              </span>
+              <span data-photo-view-icon="cover">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="3" y="3" width="4" height="4" rx=".5"></rect>
+                  <rect x="10" y="3" width="4" height="4" rx=".5"></rect>
+                  <rect x="17" y="3" width="4" height="4" rx=".5"></rect>
+                  <rect x="3" y="10" width="4" height="4" rx=".5"></rect>
+                  <rect x="10" y="10" width="4" height="4" rx=".5"></rect>
+                  <rect x="17" y="10" width="4" height="4" rx=".5"></rect>
+                  <rect x="3" y="17" width="4" height="4" rx=".5"></rect>
+                  <rect x="10" y="17" width="4" height="4" rx=".5"></rect>
+                  <rect x="17" y="17" width="4" height="4" rx=".5"></rect>
+                </svg>
+              </span>
+            </button>
+          </div>
+          <div class="photo-grid" data-photo-grid data-view="cover">
+            {photos.map((src, index) => (
+              <figure class="photo-item">
+                <button
+                  type="button"
+                  data-photo
+                  data-src={src}
+                  aria-label={`查看第 ${index + 1} 张照片`}
+                >
+                  <img
+                    src={src}
+                    alt=""
+                    loading={index < 4 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                </button>
+              </figure>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div class="photo-empty">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 3H15L17 5H21C21.5523 5 22 5.44772 22 6V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V6C2 5.44772 2.44772 5 3 5H7L9 3ZM12 19C15.3137 19 18 16.3137 18 13C18 9.68629 15.3137 7 12 7C8.68629 7 6 9.68629 6 13C6 16.3137 8.68629 19 12 19ZM12 17C9.79086 17 8 15.2091 8 13C8 10.7909 9.79086 9 12 9C14.2091 9 16 10.7909 16 13C16 15.2091 14.2091 17 12 17Z"></path>
+          </svg>
+          <div>
+            <strong>第一卷正在冲洗</strong>
+            <p>照片整理完成后，会从这里开始。</p>
+          </div>
+        </div>
+      )}
+    </section>
+  </main>
+
+  {photos.length > 0 && (
+    <dialog class="photo-lightbox" data-photo-dialog>
+      <button class="photo-lightbox-close" type="button" data-photo-close aria-label="关闭照片">×</button>
+      <button class="photo-lightbox-nav photo-lightbox-prev" type="button" data-photo-prev aria-label="上一张" title="上一张">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+      </button>
+      <figure>
+        <img data-photo-full alt="" />
+      </figure>
+      <button class="photo-lightbox-nav photo-lightbox-next" type="button" data-photo-next aria-label="下一张" title="下一张">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+      </button>
+    </dialog>
+  )}
+</BaseLayout>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('[data-photo-dialog]');
+  const fullImage = dialog?.querySelector<HTMLImageElement>('[data-photo-full]');
+  const photoGrid = document.querySelector<HTMLElement>('[data-photo-grid]');
+  const viewToggle = document.querySelector<HTMLButtonElement>('[data-photo-view-toggle]');
+  const coverIcon = viewToggle?.querySelector<HTMLElement>('[data-photo-view-icon="cover"]');
+  const containIcon = viewToggle?.querySelector<HTMLElement>('[data-photo-view-icon="contain"]');
+  const previousButton = dialog?.querySelector<HTMLButtonElement>('[data-photo-prev]');
+  const nextButton = dialog?.querySelector<HTMLButtonElement>('[data-photo-next]');
+  const photoButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-photo]')];
+  let currentPhotoIndex = 0;
+
+  const setPhotoView = (view: 'cover' | 'contain') => {
+    if (!photoGrid) return;
+    photoGrid.dataset.view = view;
+    const nextViewLabel = view === 'cover' ? '切换为完整显示' : '切换为方形裁剪';
+    viewToggle?.setAttribute('aria-label', nextViewLabel);
+    viewToggle?.setAttribute('title', nextViewLabel);
+    coverIcon?.toggleAttribute('hidden', view !== 'cover');
+    containIcon?.toggleAttribute('hidden', view !== 'contain');
+    localStorage.setItem('photo-view', view);
+  };
+
+  const savedView = localStorage.getItem('photo-view');
+  if (savedView === 'cover' || savedView === 'contain') setPhotoView(savedView);
+  viewToggle?.addEventListener('click', () => setPhotoView(photoGrid?.dataset.view === 'cover' ? 'contain' : 'cover'));
+
+  const showPhoto = (index: number) => {
+    if (!fullImage || index < 0 || index >= photoButtons.length) return;
+    currentPhotoIndex = index;
+    fullImage.src = photoButtons[currentPhotoIndex].dataset.src ?? '';
+    if (previousButton) previousButton.disabled = currentPhotoIndex === 0;
+    if (nextButton) nextButton.disabled = currentPhotoIndex === photoButtons.length - 1;
+  };
+
+  photoButtons.forEach((button, index) => {
+    button.addEventListener('click', () => {
+      if (!dialog || !fullImage) return;
+      showPhoto(index);
+      dialog.showModal();
+    });
+  });
+
+  previousButton?.addEventListener('click', () => showPhoto(currentPhotoIndex - 1));
+  nextButton?.addEventListener('click', () => showPhoto(currentPhotoIndex + 1));
+  dialog?.querySelector('[data-photo-close]')?.addEventListener('click', () => dialog.close());
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (!dialog?.open) return;
+    if (event.key === 'ArrowLeft') showPhoto(currentPhotoIndex - 1);
+    if (event.key === 'ArrowRight') showPhoto(currentPhotoIndex + 1);
+  });
+</script>

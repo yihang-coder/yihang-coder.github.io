@@ -1,0 +1,34 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const posts = (await getCollection('blog', ({ data }) => !data.draft))
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+const formatDate = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+---
+
+<BaseLayout
+  title="文档目录｜YiHang"
+  description="YiHang 关于技术、产品与个人成长的文章目录。"
+  bodyClass="directory-page"
+>
+  <main id="top">
+    <section class="shell section" aria-labelledby="articles-heading">
+      <div class="section-head">
+        <h1 id="articles-heading">全部博客</h1>
+        <span class="section-note">{posts.length} 篇文章 · 持续更新</span>
+      </div>
+      <div class="posts">
+        {posts.map((post, index) => (
+          <article class="post">
+            <a class="post-link" href={`/blog/${post.id}/`}>
+              <div class="post-meta">{String(index + 1).padStart(3, '0')}<br />{post.data.category}<br />{formatDate.format(post.data.pubDate)}</div>
+              <div><h3>{post.data.title}</h3><p>{post.data.description}</p></div>
+              <span class="post-arrow" aria-hidden="true">→</span>
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  </main>
+</BaseLayout>

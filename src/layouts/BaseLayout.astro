@@ -1,0 +1,45 @@
+---
+import DotField from '../components/DotField.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  bodyClass?: string;
+}
+
+const {
+  title = 'YiHang’s Blog',
+  description = 'YiHang 关于技术、产品与个人成长的个人博客。',
+  bodyClass,
+} = Astro.props;
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : Astro.url;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/rss+xml" title="YiHang RSS" href="/rss.xml" />
+    <title>{title}</title>
+  </head>
+  <body class={bodyClass}>
+    <DotField />
+    <SiteHeader />
+    <slot />
+    <footer class="shell site-footer">
+      <span>© {new Date().getFullYear()} YiHang</span>
+      <span>保持好奇，持续构建。</span>
+    </footer>
+  </body>
+</html>

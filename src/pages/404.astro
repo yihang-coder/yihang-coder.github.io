@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="页面不存在｜YiHang" description="没有找到这个页面。">
+  <main class="not-found shell">
+    <p class="eyebrow">404 / Not Found</p>
+    <h1>这里没有文章。</h1>
+    <a class="primary-link" href="/">返回首页</a>
+  </main>
+</BaseLayout>
+
+<style>
+  .not-found { min-height: 70vh; display: grid; place-content: center; justify-items: start; }
+  h1 { margin: 0 0 32px; font-size: 64px; line-height: 1.2; }
+  @media (max-width: 760px) { h1 { font-size: 42px; } }
+</style>

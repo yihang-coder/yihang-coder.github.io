@@ -1,0 +1,70 @@
+<canvas class="dot-field" aria-hidden="true"></canvas>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('.dot-field');
+  const context = canvas?.getContext('2d');
+
+  if (canvas && context) {
+    const spacing = 15;
+    const drift = 5;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let width = 0;
+    let height = 0;
+    let dots: { x: number; y: number; opacity: number }[] = [];
+    let frame = 0;
+
+    const draw = (time = 0) => {
+      const t = time / 10000;
+      context.clearRect(0, 0, width, height);
+      context.fillStyle = '#ccc';
+
+      for (const dot of dots) {
+        const angle = (Math.sin(dot.x / 200 + t) + Math.cos(dot.y / 200 - t * 1.2)) * Math.PI;
+        const length = (Math.sin(dot.x * 0.011 + dot.y * 0.017 + t * 2) + 1) * drift / 2;
+        context.globalAlpha = (Math.abs(Math.cos(angle)) * 0.8 + 0.2) * dot.opacity;
+        context.beginPath();
+        context.arc(dot.x + Math.cos(angle) * length, dot.y + Math.sin(angle) * length, 1, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      context.globalAlpha = 1;
+    };
+
+    const resize = () => {
+      const ratio = Math.min(devicePixelRatio, 2);
+      width = innerWidth;
+      height = innerHeight;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      dots = [];
+
+      for (let x = -spacing / 2; x < width + spacing; x += spacing) {
+        for (let y = -spacing / 2; y < height + spacing; y += spacing) {
+          dots.push({ x, y, opacity: Math.random() * 0.5 + 0.5 });
+        }
+      }
+
+      draw();
+    };
+
+    const animate = (time: number) => {
+      draw(time);
+      frame = requestAnimationFrame(animate);
+    };
+
+    const start = () => {
+      if (!reduceMotion && !frame) frame = requestAnimationFrame(animate);
+    };
+
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+
+    resize();
+    addEventListener('resize', resize, { passive: true });
+    document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+    start();
+  }
+</script>

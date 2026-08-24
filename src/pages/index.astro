@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout bodyClass="home-page">
+  <main id="top">
+    <section class="shell hero" aria-labelledby="hero-heading">
+      <div>
+        <p class="eyebrow">YiHang / dev.log</p>
+        <h1 class="hero-title" id="hero-heading">把想法写成<span class="accent-word">代码</span>，也把过程写下来。</h1>
+      </div>
+      <div class="hero-side">
+        <div class="status-head"><span><i class="status-dot"></i>当前状态</span><span>ONLINE</span></div>
+        <div class="status-body">
+          <p>正在理解 AI 如何改变开发，也在练习成为一个判断更好、表达更清楚的人。</p>
+          <a class="primary-link" href="/blog/">浏览博客目录</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell signal-strip" aria-label="当前关注">
+      <div><span class="signal-label">Now</span><strong class="signal-value">此刻关注</strong></div>
+      <div><span class="signal-label">01 / Build</span><strong class="signal-value">AI × 软件开发</strong></div>
+      <div><span class="signal-label">02 / Think</span><strong class="signal-value">产品与判断力</strong></div>
+      <div><span class="signal-label">03 / Grow</span><strong class="signal-value">持续学习与复盘</strong></div>
+    </section>
+
+  </main>
+</BaseLayout>
