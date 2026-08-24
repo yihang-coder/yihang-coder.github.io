@@ -1,8 +1,17 @@
 ---
+import { Image, getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getPhotos } from '../config/photos';
 
-const photos = getPhotos();
+const photos = await Promise.all(getPhotos().map(async (image) => ({
+  image,
+  fullSrc: (await getImage({
+    src: image,
+    width: Math.min(1920, image.width),
+    format: 'webp',
+    quality: 82,
+  })).src,
+})));
 ---
 
 <BaseLayout title="YiHang'Photos" description="YiHang 的照片页面。" bodyClass="photos-page">
@@ -35,19 +44,23 @@ const photos = getPhotos();
             </button>
           </div>
           <div class="photo-grid" data-photo-grid data-view="cover">
-            {photos.map((src, index) => (
+            {photos.map((photo, index) => (
               <figure class="photo-item">
                 <button
                   type="button"
                   data-photo
-                  data-src={src}
+                  data-src={photo.fullSrc}
                   aria-label={`查看第 ${index + 1} 张照片`}
                 >
-                  <img
-                    src={src}
+                  <Image
+                    src={photo.image}
                     alt=""
-                    loading={index < 4 ? 'eager' : 'lazy'}
-                    decoding="async"
+                    width={960}
+                    widths={[480, 960]}
+                    sizes="(min-width: 1808px) 408px, (min-width: 1440px) calc((100vw - 176px) / 4), (min-width: 1280px) calc((100vw - 104px) / 4), (min-width: 1024px) calc((100vw - 88px) / 3), (min-width: 768px) calc((100vw - 72px) / 2), calc(100vw - 32px)"
+                    format="webp"
+                    quality={72}
+                    priority={index === 0}
                   />
                 </button>
               </figure>

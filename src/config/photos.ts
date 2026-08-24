@@ -1,22 +1,11 @@
-import { readdirSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import type { ImageMetadata } from "astro";
 
-const imageExtensions = new Set([
-  ".avif",
-  ".gif",
-  ".jpeg",
-  ".jpg",
-  ".png",
-  ".webp",
-]);
+const photoModules = import.meta.glob<{ default: ImageMetadata }>(
+  "../assets/photos/*.{avif,gif,jpeg,jpg,png,webp}",
+  { eager: true },
+);
 
 export const getPhotos = () =>
-  readdirSync(resolve("public/photos"), { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isFile() &&
-        imageExtensions.has(extname(entry.name).toLowerCase()),
-    )
-    .map((entry) => entry.name)
-    .sort()
-    .map((name) => `/photos/${encodeURIComponent(name)}`);
+  Object.entries(photoModules)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([, module]) => module.default);
